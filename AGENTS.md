@@ -35,7 +35,10 @@ No CI exists yet.
 
 ## Auth (Better Auth)
 
-- `src/lib/auth.ts`: `drizzleAdapter(db, { provider: "pg", schema })`, `generateId: "uuid"` (Postgres generates the UUIDs), `emailAndPassword.disableSignUp: true` — **no public registration** (blueprint). Roles are `user.additionalFields.role` with `input: false` (server-owned, never client-writable).
+- `src/lib/auth.ts`: `drizzleAdapter(db, { provider: "pg", schema })`, `generateId: "uuid"` (Postgres generates the UUIDs), **no public registration** (blueprint): `emailAndPassword.disableSignUp: true` **and** `emailOTP({ disableSignUp: true })` — the plugin option does *not* inherit from the root one; omitting it reopens signup via `/sign-in/email-otp`. Phone sign-in intentionally has no `signUpOnVerification` (existing users only). Roles are `user.additionalFields.role` with `input: false` (server-owned, never client-writable).
+- Plugins: `phoneNumber` + `emailOTP` (console OTP senders that log `[ordex] …` — swap for real SMS/email providers later), `twoFactor`, `admin`, `bearer`, `openAPI`, `apiKey`, `passkey`. Admin roles come from `createAccessControl` in `auth.ts`: `OWNER`/`ADMIN` full permissions, `MANAGER` list/get/update, `STAFF` list/get, `CUSTOMER` none; `adminRoles: ["OWNER","ADMIN"]`, `defaultRole: "CUSTOMER"` (must be a valid `UserRole` enum value or user creation fails).
+- Security config: `rateLimit.storage: "database"` with custom rules on `/phone-number/*` and `/email-otp/forget-password` (built-in rules already cover `/sign-in*` and email OTP send), 5-minute `session.cookieCache`, `trustedOrigins` from `BETTER_AUTH_URL`. Rate limiting only applies to HTTP requests, not `auth.api.*` calls.
+- **Schema contract**: plugin tables `twoFactor`/`passkey`/`apikey`/`rateLimit` and every column name must match better-auth's field names exactly (camelCase, e.g. `credentialID`, `referenceId`) — the adapter resolves columns by name, not by convention. Source of truth: each plugin's `schema.mjs` under `node_modules`.
 - No admin UI yet: create users with `bun run admin:bootstrap` (`scripts/bootstrap-admin.ts`, exports `bootstrapAdmin()` used by tests). Login pages come after the UI design system is decided.
 - The catch-all handler is `src/app/api/auth/[...all]/route.ts`. A better-auth MCP server is configured in `opencode.json` — use it for Better Auth docs instead of guessing APIs (its v1.7 API is `auth.api.signInEmail`, not `signIn.email`).
 
@@ -47,7 +50,7 @@ No CI exists yet.
 
 ## Environment
 
-- Only `DATABASE_URL` is required (`.env.example` exists but is gitignored by `.env*`).
+- Only `DATABASE_URL` is required for local dev (`.env.example` exists but is gitignored by `.env*`). `BETTER_AUTH_SECRET` + `BETTER_AUTH_URL` are set in `.env` and required for production — better-auth auto-generates a throwaway secret otherwise.
 - `.env` is loaded via explicit `dotenv/config` imports in `src/db/index.ts` and `drizzle.config.ts`, so scripts run outside Next.js work too.
 - `next.config.ts` enables `cacheComponents` and `partialPrefetching` — caching/prefetch semantics differ from older Next.js.
 - Repo-local agent skills live in `.agents/skills/`.

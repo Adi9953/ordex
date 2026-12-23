@@ -1,5 +1,5 @@
 {
-  "name": "cc-new",
+  "name": "ordex",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@better-auth/api-key": "^1.7.31",
+    "@better-auth/passkey": "^1.7.31",
     "@shadcn/react": "^0.3.1",
     "@types/pg": "^8.20.0",
     "better-auth": "^1.7.31",
