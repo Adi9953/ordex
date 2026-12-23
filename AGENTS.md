@@ -17,25 +17,27 @@ Early-stage scaffold of an open-source ecommerce platform (Next.js 16, React 19,
 ## Commands (Bun — `bun.lock` is committed, don't use npm/yarn/pnpm)
 
 - `bun run dev` / `bun run build` / `bun run start`
+- `bun run test` — Vitest integration tests; they run against the real Neon DB and clean up after themselves. Timeout is 20s on purpose (remote DB + scrypt) — don't lower it.
 - `bun run lint` — **currently fails with 2 pre-existing errors** (`react-hooks/set-state-in-effect` in `src/components/ui/carousel.tsx` and `src/hooks/use-mobile.ts`) plus ~94 warnings. Not caused by your change; don't "fix" them in unrelated work.
 - Typecheck: `npx tsc --noEmit` — there is no `typecheck` script (`next build` also runs TS)
-- Database: `bun run db:pull` / `db:push` / `db:generate`
+- Database: edit `src/db/schema.ts` → `bun run db:generate` → `bun run db:migrate`
+- Admin bootstrap: `bun run admin:bootstrap -- --email x@y.z --name "Name" --password <pw>` (creates an OWNER directly in the DB)
 
-No tests and no CI exist yet (blueprint mandates Vitest + Playwright later — don't invent test commands).
+No CI exists yet.
 
-## Database — DB-first, not schema-first
+## Database — schema in code, migrations for the DB
 
-- The Drizzle schema is **generated from the live Neon database**: `bun run db:pull` rewrites `drizzle/schema.ts` and `drizzle/relations.ts`. Never hand-edit those two files — change the DB, then pull.
-- `drizzle.config.ts`: `schema` → `./drizzle/schema.ts`, `out` → `./drizzle`, so schema, relations and SQL migrations sit side by side in `drizzle/`.
-- `src/db/index.ts` imports from `../../drizzle/` and exports `db` plus `schema` (tables + relations; better-auth needs the merged object).
-- The DB contains real data. `db:push` diffs against it — always read the diff and never casually confirm destructive changes.
-- `_prisma_migrations` table still exists in the DB as a leftover. Prisma was fully removed: never reintroduce it.
+- `src/db/schema.ts` is the **single source of truth** (hand-designed per blueprint: UUID ids via `defaultRandom()`, `UserRole` enum, indexed FKs). `src/db/index.ts` exports `db` + `schema`.
+- Schema changes: edit `src/db/schema.ts` → `bun run db:generate` (writes `drizzle/0000_*.sql`) → `bun run db:migrate` (applies). `db:push` bypasses migration files — avoid it except throwaway experiments (blueprint requires migration-based schema management).
+- `db:pull` is only for inspecting a foreign database; its output goes to `drizzle/` and is **not** the app schema.
+- The Neon DB contains real data. `db:generate` diffs your schema against the last migration, `db:migrate` runs SQL — read generated SQL before applying, never blindly drop tables.
+- Prisma was fully removed (`_prisma_migrations` table was dropped with the DB reset) — never reintroduce it.
 
 ## Auth (Better Auth)
 
-- `src/lib/auth.ts` uses `drizzleAdapter(db, { provider: "pg", schema })`; the catch-all handler is `src/app/api/auth/[...all]/route.ts`.
-- A better-auth MCP server is configured in `opencode.json` — use it for Better Auth docs instead of guessing APIs.
-- `user`/`session`/`account`/`verification` tables come from the DB pull (the `user` table has an extra `role` enum column).
+- `src/lib/auth.ts`: `drizzleAdapter(db, { provider: "pg", schema })`, `generateId: "uuid"` (Postgres generates the UUIDs), `emailAndPassword.disableSignUp: true` — **no public registration** (blueprint). Roles are `user.additionalFields.role` with `input: false` (server-owned, never client-writable).
+- No admin UI yet: create users with `bun run admin:bootstrap` (`scripts/bootstrap-admin.ts`, exports `bootstrapAdmin()` used by tests). Login pages come after the UI design system is decided.
+- The catch-all handler is `src/app/api/auth/[...all]/route.ts`. A better-auth MCP server is configured in `opencode.json` — use it for Better Auth docs instead of guessing APIs (its v1.7 API is `auth.api.signInEmail`, not `signIn.email`).
 
 ## UI
 

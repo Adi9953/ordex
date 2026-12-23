@@ -26,19 +26,26 @@
 
 ```bash
 bun install
-cp .env.example .env   # set DATABASE_URL
-bun run db:push        # create tables in your database
+cp .env.example .env   # set DATABASE_URL + BETTER_AUTH_SECRET
+bun run db:migrate     # create tables from drizzle/0000_*.sql
 bun run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
+Create the first admin (no public sign-up):
+
+```bash
+bun run admin:bootstrap -- --email you@example.com --name "You" --password <password>
+```
+
 | Command | Purpose |
 |---|---|
 | `bun run dev` | Dev server |
 | `bun run build` | Production build |
+| `bun run test` | Vitest (integration, needs `DATABASE_URL`) |
 | `bun run lint` | ESLint |
-| `bun run db:push` / `db:pull` / `db:generate` | Drizzle schema sync |
+| `bun run db:generate` / `db:migrate` | Create + apply schema migrations |
 
 ## License
 
