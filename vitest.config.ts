@@ -13,5 +13,7 @@ export default defineConfig({
     // integration tests hit a remote Neon DB (TLS connect + scrypt hashing)
     testTimeout: 20_000,
     hookTimeout: 20_000,
+    // files share one remote DB — parallel runs contend and blow timeouts
+    fileParallelism: false,
   },
 });
