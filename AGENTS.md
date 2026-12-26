@@ -20,15 +20,15 @@ Early-stage scaffold of an open-source ecommerce platform (Next.js 16, React 19,
 - `bun run test` — Vitest integration tests; they run against the real Neon DB and clean up after themselves. Timeout is 20s on purpose (remote DB + scrypt) — don't lower it.
 - `bun run lint` — **currently fails with 2 pre-existing errors** (`react-hooks/set-state-in-effect` in `src/components/ui/carousel.tsx` and `src/hooks/use-mobile.ts`) plus ~94 warnings. Not caused by your change; don't "fix" them in unrelated work.
 - Typecheck: `npx tsc --noEmit` — there is no `typecheck` script (`next build` also runs TS)
-- Database: edit `src/db/schema.ts` → `bun run db:generate` → `bun run db:migrate`
+- Database: edit `src/db/schema/<domain>.ts` → `bun run db:generate` → `bun run db:migrate`
 - Admin bootstrap: `bun run admin:bootstrap -- --email x@y.z --name "Name" --password <pw>` (creates an OWNER directly in the DB)
 
 No CI exists yet.
 
 ## Database — schema in code, migrations for the DB
 
-- `src/db/schema.ts` is the **single source of truth** (hand-designed per blueprint: UUID ids via `defaultRandom()`, `UserRole` enum, indexed FKs). `src/db/index.ts` exports `db` + `schema`.
-- Schema changes: edit `src/db/schema.ts` → `bun run db:generate` (writes `drizzle/0000_*.sql`) → `bun run db:migrate` (applies). `db:push` bypasses migration files — avoid it except throwaway experiments (blueprint requires migration-based schema management).
+- `src/db/schema/` is the **single source of truth**, one file per domain (`auth.ts` today; add `catalog.ts`, `pricing.ts`, …), re-exported by `schema/index.ts` — the one import surface (`import * as schema from "./schema"` resolves it, `drizzle.config.ts` globs `schema/*.ts` automatically). Hand-designed per blueprint: UUID ids via `defaultRandom()`, `UserRole` enum, indexed FKs. `src/db/index.ts` exports `db` + `schema`.
+- Schema changes: edit the domain file under `src/db/schema/` → `bun run db:generate` (writes `drizzle/0000_*.sql`) → `bun run db:migrate` (applies). `db:push` bypasses migration files — avoid it except throwaway experiments (blueprint requires migration-based schema management).
 - `db:pull` is only for inspecting a foreign database; its output goes to `drizzle/` and is **not** the app schema.
 - The Neon DB contains real data. `db:generate` diffs your schema against the last migration, `db:migrate` runs SQL — read generated SQL before applying, never blindly drop tables.
 - Prisma was fully removed (`_prisma_migrations` table was dropped with the DB reset) — never reintroduce it.
