@@ -58,6 +58,8 @@ The partner decides the domain build order per session; the initial order is pin
 
 ### 7. Medusa as reference, not source
 
+**Framing, approved 2026-12-27: same core, better architecture.** The commerce core — entity set, relationships, state transitions, API coverage — follows Medusa's model, using the field checklists in `docs/medusa-reference-notes.md` so nothing essential is missed. The architecture is ours and stays stricter: capability-first modular monolith, one domain layer behind three doors, plain functions instead of their workflow/step compensation engine, one admin shell in-process instead of a separate SPA.
+
 - `docs/admin-openapi.yaml` and `docs/store-openapi.yaml` (Medusa v2 specs) serve as contract reference for the REST layer and as field-coverage checklists: every field a Medusa product or order has is a prompt to check whether ours needs it too.
 - The Medusa GitHub repository is read for logic inspiration when reaching cart, checkout, and order state machines. Understand the transitions, then implement them simply in `src/server/`. Do not port their workflow engine. Distilled file paths, adopt/skip lists, and per-entity field checklists live in `docs/medusa-reference-notes.md`.
 - Conventions stay ours: UUID primary keys, integer minor-unit money. Medusa also prices in integer minor units; their id scheme is not adopted.
@@ -72,10 +74,10 @@ Domains land one at a time, each complete through the five cadence steps above b
 
 1. **Catalog** — products, variants, options, images. Field checklist: `docs/medusa-reference-notes.md`.
 2. **Categories** — tree via plain `parent_id` (skip Medusa's materialized `mpath`), keep their `is_internal` storefront-hidden flag.
-3. **Pricing** — a price column on the variant: integer minor units plus `currency_code`. No price-set or rules machinery.
+3. **Pricing** — per-currency price rows on the variant: one row per (variant, currency), integer minor units. No price-set, rule, or price-list machinery.
 4. **Orders** — cart → checkout → order state machine. Read Medusa's cart workflows for transitions, then implement plainly in `src/server/`.
 
-**Money scope:** single store currency for now. Every money column still stores integer minor units and carries a `currency_code`, so multi-currency later is a migration, not a rewrite. No tax or discount engine until a real requirement demands one.
+**Money scope: multi-currency, approved 2026-12-27.** The store defines its supported currencies; a price is stored per currency (one row per variant per currency, integer minor units + `currency_code`). Every money-bearing column carries a `currency_code`. No tax or discount engine until a real requirement demands one.
 
 **Payments:** a provider interface inside the orders/payment slice with a deterministic fake adapter first — testable, no external calls. A real Razorpay adapter lands before the storefront gate. Payments are backend, so they are in scope while the backend is built, not deferred to storefront work.
 

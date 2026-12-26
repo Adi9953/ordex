@@ -84,7 +84,7 @@ Extracted from `packages/modules/<module>/src/models/*.ts`. ORDEX conventions: U
 
 ### price
 `id, title, currency_code, amount, min_quantity, max_quantity, rules_count` — relations: `price_set, price_rules, price_list`
-- Medusa's price-set + rules machinery is heavy; our simple start is a price column on the variant, with `min_quantity`/`max_quantity` only when a real need appears.
+- Medusa's price-set + rules machinery is heavy; ORDEX uses per-currency price rows (variant + `currency_code` + `amount`, multi-currency approved 2026-12-27), with `min_quantity`/`max_quantity` only when a real need appears.
 
 ### customer
 `id, company_name, first_name, last_name, email, phone, has_account, metadata, created_by` — relations: `groups, addresses`
